@@ -50,7 +50,8 @@ export default function App() {
   function beep(frequency: number) {
     if (!audioEnabled) return;
 
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    const AudioContextClass = window.AudioContext ||
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 
     if (!AudioContextClass) return;
 
@@ -207,6 +208,10 @@ export default function App() {
       <h1>4DCT Breathing Coach</h1>
 
       <p className="subtitle">By: Aryan Safakish, PhD</p>
+
+      <nav className="coach-nav" aria-label="Coaching modes">
+        <a href="/dibh/">DIBH coaching <span aria-hidden="true">→</span></a>
+      </nav>
 
       <div className="preset-grid">
         <button onClick={() => applyPreset('gentle')}>

@@ -217,3 +217,23 @@ h1 {
     font-size: 36px;
   }
 }
+.coach-nav {
+  display: flex;
+  justify-content: center;
+  margin: -8px 0 24px;
+}
+
+.coach-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1px solid #466576;
+  border-radius: 12px;
+  color: #b1eddf;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.coach-nav a:hover, .coach-nav a:focus-visible { background: #182c38; }

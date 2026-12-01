@@ -1,0 +1,4 @@
+{
+  "regions": ["sfo1"],
+  "rewrites": [{ "source": "/dibh", "destination": "/dibh/index.html" }]
+}
