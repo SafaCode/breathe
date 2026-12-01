@@ -1,3 +1,7 @@
+# Breathing Coach
+
+For the iPad patient display, therapist remote and GitHub preview steps, see [DIBH coaching](DIBH.md).
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
