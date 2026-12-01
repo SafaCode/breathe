@@ -11,10 +11,10 @@ Open `/` to choose 4DCT or DIBH. The original 4DCT coach opens at `/4dct/`. The 
 
 ## Pair and coach
 
-1. On the iPad, choose **DIBH coaching → Patient display**. A QR code and a ten-character code appear for five minutes.
+1. On the iPad, choose **DIBH coaching → Patient display**. A QR code and a ten-character code appear for 15 minutes.
 2. Scan the QR with the phone camera and choose **Pair with display**. For manual entry on a phone or console browser, open the same site's **DIBH coaching → Therapist remote** and type the code. Compare the display code on both screens.
-3. Wait for the remote to acknowledge **Breathe normally**. Tap **Breathe in**, **Hold**, or **Breathe normally**. The patient sees **Take a deep breath in**, **Hold your breath**, or **Breathe normally**. The release button remains available while another cue awaits acknowledgement.
-4. After **Breathe in**, drag the feedback ball or choose **Too little**, **Just right**, or **Too much**. The patient sees a ball move below, into, or above the target and a matching text cue. The feedback comes from the therapist and clears when the therapist selects **Hold** or **Breathe normally**.
+3. Wait for the remote to acknowledge **Breathe normally**. Tap **Breathe in** to start coaching or **Breathe normally** to release the patient. The release button remains available while another cue awaits acknowledgement.
+4. After **Breathe in**, drag the ball up or down. Both screens show its position relative to the target. The patient sees **Too little**, **Just right**, or **Too much**. After the iPad acknowledges an in-zone position and the therapist keeps the ball in the zone for one second, the app switches to **Hold**. **Breathe normally** clears the feedback.
 5. The remote identifies the last cue the iPad acknowledged after a visible render opportunity. A pending cue remains labeled as pending. The acknowledgement provides no measurement of respiration, positioning, or beam status.
 6. Choose **End session** when finished. An interrupted session needs a fresh pairing code. The patient display returns to **Breathe normally** when its running browser detects interruption. A tab reload on an active display also opens on that instruction.
 
@@ -49,9 +49,9 @@ npm run preview
 
 Both devices send same-origin HTTPS requests to `/api/dibh` on Vercel. The function uses Vercel Runtime Cache in one region (`sfo1`) for ephemeral pairing records and the latest message from each device. A separate database account, API key, and direct phone-to-iPad network connection are unnecessary. A static-file-only host needs an implementation of the relay. Vercel function and cache usage count against the hosting project's quotas.
 
-The cache is a best-effort transport. Each browser tracks message order and requires its peer to echo a recent random challenge. A cached or duplicated packet cannot extend its own validity. The nominal polling interval is 600 ms. Actual response time depends on the network, server, browser, and screen. A responsive browser ends the session if it loses fresh round-trip confirmation for four seconds. An unacknowledged new cue also times out. Neither browser can guarantee an update while its OS or rendering process is suspended.
+The cache is a best-effort transport. Each browser tracks message order and requires its peer to echo a recent random challenge. A cached or duplicated packet cannot extend its own validity. The nominal polling interval is 250 ms. Actual response time depends on the network, server, browser, and screen. A responsive browser ends the session if it loses fresh round-trip confirmation for four seconds. An unacknowledged new cue also times out. Neither browser can guarantee an update while its OS or rendering process is suspended.
 
-Session credentials are held in memory. Pairing invitations expire after five minutes and grants last at most one hour. The relay accepts the fixed coaching cues and technical connection fields. There is no patient-name or ID field and the app keeps no cue history. The hosting provider may retain routine request metadata.
+Session credentials are held in memory. Pairing invitations expire after 15 minutes and grants last at most one hour. The relay accepts the fixed coaching cues and technical connection fields. There is no patient-name or ID field and the app keeps no cue history. The hosting provider may retain routine request metadata.
 
 ## Verification
 
