@@ -1,6 +1,6 @@
 # Breathing Coach
 
-The original 4DCT coach opens at `/`. The separate **DIBH coaching** page at `/dibh/` pairs a patient display with one therapist remote. The RTT selects each cue manually. The patient sees large text and a distinct symbol for each instruction.
+Open `/` to choose 4DCT or DIBH. The original 4DCT coach opens at `/4dct/`. The separate **DIBH coaching** page at `/dibh/` pairs a patient display with one therapist remote. The RTT selects each cue manually. The patient sees large text and a distinct symbol for each instruction.
 
 ## Try a GitHub preview
 
@@ -14,8 +14,9 @@ The original 4DCT coach opens at `/`. The separate **DIBH coaching** page at `/d
 1. On the iPad, choose **DIBH coaching → Patient display**. A QR code and a ten-character code appear for five minutes.
 2. Scan the QR with the phone camera and choose **Pair with display**. For manual entry on a phone or console browser, open the same site's **DIBH coaching → Therapist remote** and type the code. Compare the display code on both screens.
 3. Wait for the remote to acknowledge **Breathe normally**. Tap **Breathe in**, **Hold**, or **Breathe normally**. The patient sees **Take a deep breath in**, **Hold your breath**, or **Breathe normally**. The release button remains available while another cue awaits acknowledgement.
-4. The remote identifies the last cue the iPad acknowledged after a visible render opportunity. A pending cue remains labeled as pending. The acknowledgement provides no measurement of respiration, positioning, or beam status.
-5. Choose **End session** when finished. An interrupted session needs a fresh pairing code. The patient display returns to **Breathe normally** when its running browser detects interruption. A tab reload on an active display also opens on that instruction.
+4. After **Breathe in**, drag the feedback ball or choose **Too little**, **Just right**, or **Too much**. The patient sees a ball move below, into, or above the target and a matching text cue. The feedback comes from the therapist and clears when the therapist selects **Hold** or **Breathe normally**.
+5. The remote identifies the last cue the iPad acknowledged after a visible render opportunity. A pending cue remains labeled as pending. The acknowledgement provides no measurement of respiration, positioning, or beam status.
+6. Choose **End session** when finished. An interrupted session needs a fresh pairing code. The patient display returns to **Breathe normally** when its running browser detects interruption. A tab reload on an active display also opens on that instruction.
 
 ## Rehearse in the room
 
