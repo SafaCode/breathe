@@ -1,0 +1,239 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #020617;
+  color: white;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.setup-screen {
+  min-height: 100vh;
+  padding: 32px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 44px;
+  margin: 0 0 8px 0;
+  color: white;
+  text-align: center;
+  font-weight: 800;
+}
+
+.subtitle {
+  color: #cbd5e1;
+  font-size: 20px;
+  margin-bottom: 28px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.preset-grid button {
+  background: #1e293b;
+  color: white;
+  border: 1px solid #334155;
+  border-radius: 22px;
+  padding: 24px;
+  text-align: left;
+}
+
+.preset-grid button strong {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.preset-grid button span {
+  color: #cbd5e1;
+}
+
+.control-panel {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 28px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.slider-row div {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+.slider-row input {
+  width: 100%;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+}
+
+.checkbox-row input {
+  width: 26px;
+  height: 26px;
+}
+
+.cycle-readout {
+  font-size: 20px;
+  color: #cbd5e1;
+}
+
+.button-row {
+  display: flex;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.start-button,
+.secondary-button {
+  border: none;
+  border-radius: 28px;
+  padding: 24px 32px;
+  font-weight: bold;
+}
+
+.start-button {
+  flex: 1;
+  background: white;
+  color: #020617;
+  font-size: 30px;
+}
+
+.secondary-button {
+  background: #334155;
+  color: white;
+  font-size: 24px;
+}
+
+.patient-screen {
+  min-height: 100vh;
+  background: #020617;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stop-button {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  background: #1e293b;
+  color: white;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 12px 18px;
+}
+
+.instruction {
+  font-size: clamp(56px, 9vw, 110px);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.timer {
+  color: #cbd5e1;
+  font-size: 32px;
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 2;
+}
+
+.breathing-track {
+  width: 260px;
+  height: 48vh;
+  border: 5px solid #334155;
+  border-radius: 999px;
+  position: relative;
+}
+
+.breathing-ball {
+  width: 90px;
+  height: 90px;
+  background: white;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 40px rgba(255, 255, 255, 0.4);
+  transition: top 80ms linear;
+}
+
+.progress-bar {
+  width: min(760px, 90vw);
+  height: 18px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: white;
+}
+
+@media (max-width: 700px) {
+  .preset-grid,
+  .control-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .button-row {
+    flex-direction: column;
+  }
+
+  h1 {
+    font-size: 36px;
+  }
+}
+.coach-nav {
+  display: flex;
+  justify-content: center;
+  margin: -8px 0 24px;
+}
+
+.coach-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1px solid #466576;
+  border-radius: 12px;
+  color: #b1eddf;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.coach-nav a:hover, .coach-nav a:focus-visible { background: #182c38; }
