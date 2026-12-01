@@ -4,10 +4,10 @@ export const targetLow = 40;
 export const targetHigh = 60;
 export const inTarget = (level: number | null) => level !== null && level >= targetLow && level <= targetHigh;
 export function feedbackText(cue: Cue, level: number | null): string {
-  if (cue !== 'inhale' || level === null) return cueText[cue];
+  if (cue === 'normal' || level === null) return cueText[cue];
   if (level < targetLow) return 'Too little';
   if (level > targetHigh) return 'Too much';
-  return 'Just right';
+  return cue === 'hold' ? cueText.hold : 'Just right';
 }
 export const cueText: Record<Cue, string> = {
   normal: 'Breathe normally',

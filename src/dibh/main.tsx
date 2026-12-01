@@ -166,7 +166,7 @@ function PatientDisplay({ cue, level = null, header, footer }: {
       {showGuide ? <FeedbackTrack level={level} /> : <span className="cue-symbol"><Icon name={cue} /></span>}
       <div className="patient-prompt">
         <h1>{feedbackText(cue, level)}</h1>
-        {showGuide && <p className="patient-level">{cue === 'hold' ? feedbackText('inhale', level) : ''}</p>}
+        
       </div>
     </div>
     <div className="patient-foot">{footer}</div>
