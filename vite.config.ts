@@ -7,8 +7,9 @@ import handler from './api/dibh.js'
 function localRelay(): Plugin {
   const mount = (server: ViteDevServer | PreviewServer) => {
     server.middlewares.use((req, _res, next) => {
-      if (req.url?.split('?')[0] === '/dibh') {
-        req.url = req.url.replace('/dibh', '/dibh/index.html')
+      const path = req.url?.split('?')[0]
+      if (path === '/dibh' || path === '/4dct') {
+        req.url = req.url?.replace(path, path + '/index.html')
       }
       next()
     })
@@ -19,5 +20,5 @@ function localRelay(): Plugin {
 
 export default defineConfig({
   plugins: [react(), localRelay()],
-  build: { rollupOptions: { input: { coach: 'index.html', dibh: 'dibh/index.html' } } },
+  build: { rollupOptions: { input: { home: 'index.html', coach: '4dct/index.html', dibh: 'dibh/index.html' } } },
 })

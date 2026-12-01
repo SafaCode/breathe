@@ -210,7 +210,7 @@ export default function App() {
       <p className="subtitle">By: Aryan Safakish, PhD</p>
 
       <nav className="coach-nav" aria-label="Coaching modes">
-        <a href="/dibh/">DIBH coaching <span aria-hidden="true">→</span></a>
+        <a href="/">← Coaching modes</a>
       </nav>
 
       <div className="preset-grid">

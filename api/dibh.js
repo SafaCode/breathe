@@ -92,7 +92,9 @@ function readPacket(input, role) {
     return { ...packet, shown: input.shown };
   }
   requireValue(cues.has(input.cue) && validNumber(input.revision, 0), 400, 'Invalid breathing cue.');
-  return { ...packet, cue: input.cue, revision: input.revision };
+  const level = input.level ?? null;
+  requireValue(level === null || (input.cue === 'inhale' && [0, 1, 2].includes(level)), 400, 'Invalid coaching feedback.');
+  return { ...packet, cue: input.cue, revision: input.revision, ...(level === null ? {} : { level }) };
 }
 
 export async function relay(input, store = cache) {

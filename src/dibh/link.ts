@@ -1,5 +1,7 @@
 export type Role = 'display' | 'remote';
 export type Cue = 'normal' | 'inhale' | 'hold';
+export type Level = 0 | 1 | 2;
+export const levelText = ['Breathe in a little more', 'Just right', 'Let a little air out'] as const;
 export const cueText: Record<Cue, string> = {
   normal: 'Breathe normally',
   inhale: 'Take a deep breath in',
@@ -9,13 +11,15 @@ export const cueText: Record<Cue, string> = {
 export type LinkView = {
   phase: 'connecting' | 'connected' | 'lost' | 'ended';
   cue: Cue;
+  level: Level | null;
+  confirmedLevel: Level | null;
   revision: number;
   shown: number;
   confirmed: Cue | null;
   message: string;
 };
 export const initialView: LinkView = {
-  phase: 'connecting', cue: 'normal', revision: 0, shown: -1, confirmed: null, message: '',
+  phase: 'connecting', cue: 'normal', level: null, confirmedLevel: null, revision: 0, shown: -1, confirmed: null, message: '',
 };
 
 export function randomHex(bytes: number) {
@@ -59,6 +63,7 @@ const age = (t: Stamp) => Math.max(performance.now() - t.mono, Date.now() - t.wa
 
 type Packet = {
   serial: number; probe: string; echo: string | null;
+  level?: Level;
   cue?: Cue; revision?: number; shown?: number;
 };
 
@@ -66,7 +71,7 @@ export class CueLink {
   private view: LinkView = { ...initialView };
   private readonly started = stamp();
   private readonly probes = new Map<string, Stamp>();
-  private readonly sent = new Map<number, Cue>([[0, 'normal']]);
+  private readonly sent = new Map<number, { cue: Cue; level: Level | null }>([[0, { cue: 'normal', level: null }]]);
   private readonly abort = new AbortController();
   private lastProof: Stamp | null = null;
   private pendingSince: Stamp | null = null;
@@ -123,6 +128,7 @@ export class CueLink {
     const packet: Packet = { serial: ++this.serial, probe, echo: this.echo };
     if (this.role === 'remote') {
       packet.cue = this.view.cue;
+      if (this.view.level !== null) packet.level = this.view.level;
       packet.revision = this.view.revision;
     } else {
       packet.shown = this.view.shown;
@@ -145,14 +151,14 @@ export class CueLink {
       if (this.role === 'display') {
         if (peer.revision !== undefined && peer.revision > this.view.revision &&
             peer.cue && Object.hasOwn(cueText, peer.cue)) {
-          this.emit({ revision: peer.revision, cue: peer.cue });
+          this.emit({ revision: peer.revision, cue: peer.cue, level: peer.level ?? null });
         }
       } else if (peer.shown !== undefined && peer.shown > this.view.shown) {
         const confirmed = this.sent.get(peer.shown);
         if (!confirmed) return;
         if (peer.shown === this.view.revision) this.pendingSince = null;
         for (const id of this.sent.keys()) if (id < peer.shown) this.sent.delete(id);
-        this.emit({ shown: peer.shown, confirmed });
+        this.emit({ shown: peer.shown, confirmed: confirmed.cue, confirmedLevel: confirmed.level });
       }
     } catch (error) {
       if (error instanceof RelayError && [403, 410].includes(error.status)) {
@@ -165,14 +171,14 @@ export class CueLink {
     }
   }
 
-  send(cue: Cue) {
+  send(cue: Cue, level: Level | null = null) {
     if (!this.checkTime() || this.role !== 'remote' || this.view.phase !== 'connected') return;
     if (cue !== 'normal' && this.view.shown !== this.view.revision) return;
     if (cue === this.view.cue && this.view.shown !== this.view.revision) return;
     const revision = this.view.revision + 1;
     this.pendingSince = stamp();
-    this.sent.set(revision, cue);
-    this.emit({ revision, cue });
+    this.sent.set(revision, { cue, level });
+    this.emit({ revision, cue, level });
     void this.exchange();
   }
 
@@ -191,7 +197,7 @@ export class CueLink {
     window.removeEventListener('pagehide', this.interrupted);
     window.removeEventListener('offline', this.interrupted);
     this.abort.abort();
-    this.emit({ phase, cue: 'normal', confirmed: null, shown: -1, message });
+    this.emit({ phase, cue: 'normal', level: null, confirmed: null, confirmedLevel: null, shown: -1, message });
     // Best effort only. The peer's own watchdog is independent of this request.
     void fetch('/api/dibh', {
       method: 'POST', keepalive: true, cache: 'no-store', headers: { 'Content-Type': 'application/json' },
