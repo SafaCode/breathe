@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QRCodeSVG } from 'qrcode.react';
-import { CueLink, cueText, levelText, initialView, post, randomHex, RelayError } from './link';
-import type { Cue, Level, Role } from './link';
+import { CueLink, feedbackText, inTarget, targetLow, targetHigh, initialView, post, randomHex, RelayError } from './link';
+import type { Cue, Role } from './link';
 import { Icon } from './icons';
 import './style.css';
 
@@ -49,7 +49,7 @@ function Roles({ choose }: { choose: (role: Role) => void }) {
 }
 
 function DisplaySetup({ onPaired, back }: Paired & { back: () => void }) {
-  const [invite, setInvite] = useState<{ code: string; token: string } | null>(null);
+  const [invite, setInvite] = useState<{ code: string; token: string; until: number } | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -59,10 +59,10 @@ function DisplaySetup({ onPaired, back }: Paired & { back: () => void }) {
     setError('');
     async function open() {
       try {
-        const next = await post<{ code: string; token: string }>({ action: 'create' }, controller.signal);
+        const next = await post<{ code: string; token: string; until: number }>({ action: 'create' }, controller.signal);
         if (controller.signal.aborted) return;
         setInvite(next);
-        const expires = Date.now() + 300_000;
+        const expires = next.until;
         async function wait() {
           if (controller.signal.aborted) return;
           if (Date.now() >= expires) { setError('This pairing code expired. Generate a new one.'); return; }
@@ -99,7 +99,7 @@ function DisplaySetup({ onPaired, back }: Paired & { back: () => void }) {
         <div className="pair-info"><div className="label">Pairing code</div>
           <div className="pair-code" aria-label={'Pairing code ' + invite.code.split('').join(' ')}>{formatCode(invite.code)}</div>
           <div className="status"><i /> Waiting for therapist</div>
-          <p className="helper">Code valid for five minutes.</p>
+          <p className="helper">Code valid for 15 minutes or until paired.</p>
         </div>
       </div> : <p role="status" className="helper">Getting a pairing code…</p>}
   </main>;
@@ -143,57 +143,28 @@ function RemoteSetup({ onPaired, back, initialCode }: Paired & { back: () => voi
   </main>;
 }
 
-const levelLabels = ['Too little', 'Just right', 'Too much'] as const;
-
-function FeedbackControl({ level, disabled, send }: {
-  level: Level | null; disabled: boolean; send: (level: Level) => void;
-}) {
-  const dragging = useRef(false);
-  const [draft, setDraft] = useState<Level | null>(null);
-  const position = draft ?? level ?? 1;
-  return <section className="feedback-control">
-    <div><label htmlFor="breath-feedback"><strong>Inhale feedback</strong></label>
-      <p>Drag the ball or choose a level. Feedback is manual.</p></div>
-    <div className="feedback-picker">
-      <input id="breath-feedback" type="range" min="0" max="2" step="1"
-        value={position} disabled={disabled} aria-orientation="vertical"
-        aria-valuetext={levelLabels[position]}
-        onPointerDown={() => { dragging.current = true; }}
-        onPointerCancel={() => { dragging.current = false; setDraft(null); }}
-        onBlur={() => { dragging.current = false; setDraft(null); }}
-        onPointerUp={event => {
-          if (!dragging.current) return;
-          dragging.current = false;
-          send(Number(event.currentTarget.value) as Level);
-          setDraft(null);
-        }}
-        onChange={event => {
-          const next = Number(event.currentTarget.value) as Level;
-          if (dragging.current) setDraft(next);
-          else send(next);
-        }} />
-      <div className="feedback-options">
-        {([2, 1, 0] as const).map(value => <button key={value} type="button"
-          className="quiet" onClick={() => send(value)} disabled={disabled}
-          aria-pressed={level === value}>{levelLabels[value]}</button>)}
-      </div>
-    </div>
-  </section>;
+function FeedbackTrack({ level, drag }: { level: number | null; drag?: (level: number) => void }) {
+  const position = level ?? 15;
+  return <div className="feedback-track" aria-hidden={!drag || undefined}>
+    <div className="feedback-target" style={{ top: (100 - targetHigh) + '%', height: (targetHigh - targetLow) + '%' }} />
+    <span className="feedback-ball" data-target={inTarget(level)}
+      style={{ top: (100 - position) + '%' }} />
+    {drag && <input className="feedback-slider" type="range" min="0" max="100" step="1"
+      value={position} aria-label="Inhale feedback" aria-orientation="vertical"
+      aria-valuetext={feedbackText('inhale', level)}
+      onChange={event => drag(Number(event.currentTarget.value))} />}
+  </div>;
 }
 
 function PatientDisplay({ cue, level = null, header, footer }: {
-  cue: Cue; level?: Level | null; header: React.ReactNode; footer: React.ReactNode;
+  cue: Cue; level?: number | null; header: React.ReactNode; footer: React.ReactNode;
 }) {
-  const showGuide = cue === 'inhale';
-  const prompt = showGuide && level !== null ? levelText[level] : cueText[cue];
+  const showGuide = cue === 'inhale' || (cue === 'hold' && level !== null);
   return <main className={'patient cue-' + cue}>
     {header}
     <div className={'patient-cue' + (showGuide ? ' patient-guide' : '')} role="status" aria-live="polite" aria-atomic="true">
-      {showGuide ? <div className="feedback-track" aria-hidden="true">
-        <div className="feedback-target" />
-        <span data-level={level ?? 1} data-active={level !== null} className="feedback-ball" />
-      </div> : <span className="cue-symbol"><Icon name={cue} /></span>}
-      <h1>{prompt}</h1>
+      {showGuide ? <FeedbackTrack level={level} /> : <span className="cue-symbol"><Icon name={cue} /></span>}
+      <div className="patient-prompt"><h1>{feedbackText(cue, level)}</h1></div>
     </div>
     <div className="patient-foot">{footer}</div>
   </main>;
@@ -263,10 +234,10 @@ function Session({ credentials, restart, back, onClosed }: {
       <p className="session-code">Display {formatCode(code)}</p>
       <section className={'readback ' + (closed ? 'closed' : '')} aria-live="polite" aria-atomic="true">
         <span className="label">{closed ? 'Display status' : 'Last acknowledged by iPad'}</span>
-        <strong>{closed ? 'Unconfirmed' : view.confirmedLevel !== null ? levelText[view.confirmedLevel] : view.confirmed ? cueText[view.confirmed] : 'Awaiting display'}</strong>
+        <strong>{closed ? 'Unconfirmed' : view.confirmed ? feedbackText(view.confirmed, view.confirmedLevel) : 'Awaiting display'}</strong>
         <p>{closed ? view.message : !connected ? 'Establishing a two-way connection…'
           : ready ? 'Ready for the next cue.' : view.revision > 0
-          ? 'Sent “' + (view.level === null ? cueText[view.cue] : levelText[view.level]) + '” · awaiting display' : 'Waiting for the first acknowledgement…'}</p>
+          ? 'Sent “' + feedbackText(view.cue, view.level) + '” · awaiting display' : 'Waiting for the first acknowledgement…'}</p>
       </section>
       {closed ? <div className="reconnect"><p>Check the patient and display before resuming.</p>
         <button className="primary" onClick={restart}>Pair again <Icon name="next" /></button></div>
@@ -275,11 +246,14 @@ function Session({ credentials, restart, back, onClosed }: {
           <Icon name="normal" /><span>Breathe normally</span></button>
         <button className="cue-key inhale" onClick={() => send('inhale')} disabled={!ready}>
           <Icon name="inhale" /><span>Breathe in</span></button>
-        <button className="cue-key hold" onClick={() => send('hold')} disabled={!ready}>
-          <Icon name="hold" /><span>Hold</span></button>
       </div>}
-      {connected && view.cue === 'inhale' && <FeedbackControl level={view.level} disabled={!ready}
-        send={level => link.current?.send('inhale', level)} />}
+      {connected && (view.cue === 'inhale' || (view.cue === 'hold' && view.level !== null)) &&
+        <section className="feedback-control">
+          <div><h2>Inhale feedback</h2><p>Drag into the target and stay there for one second to cue a hold.</p>
+            <p className="feedback-caption">{feedbackText(view.cue, view.level)}</p></div>
+          <FeedbackTrack level={view.level} drag={view.cue === 'inhale' && view.confirmed === 'inhale'
+            ? level => link.current?.drag(level) : undefined} />
+        </section>}
       {!closed && <p className="remote-note">The acknowledgement confirms a screen update. Verify the breath hold on your clinical monitoring system.</p>}
     </div>
   </main>;

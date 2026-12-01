@@ -1,7 +1,14 @@
 export type Role = 'display' | 'remote';
 export type Cue = 'normal' | 'inhale' | 'hold';
-export type Level = 0 | 1 | 2;
-export const levelText = ['Breathe in a little more', 'Just right', 'Let a little air out'] as const;
+export const targetLow = 40;
+export const targetHigh = 60;
+export const inTarget = (level: number | null) => level !== null && level >= targetLow && level <= targetHigh;
+export function feedbackText(cue: Cue, level: number | null): string {
+  if (cue !== 'inhale' || level === null) return cueText[cue];
+  if (level < targetLow) return 'Too little';
+  if (level > targetHigh) return 'Too much';
+  return 'Just right';
+}
 export const cueText: Record<Cue, string> = {
   normal: 'Breathe normally',
   inhale: 'Take a deep breath in',
@@ -11,8 +18,8 @@ export const cueText: Record<Cue, string> = {
 export type LinkView = {
   phase: 'connecting' | 'connected' | 'lost' | 'ended';
   cue: Cue;
-  level: Level | null;
-  confirmedLevel: Level | null;
+  level: number | null;
+  confirmedLevel: number | null;
   revision: number;
   shown: number;
   confirmed: Cue | null;
@@ -53,7 +60,7 @@ export async function post<T>(body: object, parent?: AbortSignal, timeoutMs = 40
   }
 }
 
-const PULSE_MS = 600;
+const PULSE_MS = 250;
 const LEASE_MS = 4000;
 const CONNECT_MS = 18000;
 const stamp = () => ({ mono: performance.now(), wall: Date.now() });
@@ -63,7 +70,7 @@ const age = (t: Stamp) => Math.max(performance.now() - t.mono, Date.now() - t.wa
 
 type Packet = {
   serial: number; probe: string; echo: string | null;
-  level?: Level;
+  level?: number;
   cue?: Cue; revision?: number; shown?: number;
 };
 
@@ -71,9 +78,10 @@ export class CueLink {
   private view: LinkView = { ...initialView };
   private readonly started = stamp();
   private readonly probes = new Map<string, Stamp>();
-  private readonly sent = new Map<number, { cue: Cue; level: Level | null }>([[0, { cue: 'normal', level: null }]]);
+  private readonly sent = new Map<number, { cue: Cue; level: number | null }>([[0, { cue: 'normal', level: null }]]);
   private readonly abort = new AbortController();
   private lastProof: Stamp | null = null;
+  private targetSince: Stamp | null = null;
   private pendingSince: Stamp | null = null;
   private serial = 0;
   private peerSerial = 0;
@@ -96,7 +104,7 @@ export class CueLink {
     this.timers.push(window.setInterval(() => {
       if (!this.requests) void this.exchange();
     }, PULSE_MS));
-    this.timers.push(window.setInterval(() => this.checkTime(), 100));
+    this.timers.push(window.setInterval(() => this.tick(), 100));
     void this.exchange();
   }
 
@@ -118,6 +126,12 @@ export class CueLink {
       this.stop('lost', 'The devices could not establish a live connection.');
     }
     return !this.closed;
+  }
+
+  private tick() {
+    if (!this.checkTime() || !this.targetSince || age(this.targetSince) < 1000 ||
+        this.view.cue !== 'inhale' || this.view.shown !== this.view.revision || !inTarget(this.view.level)) return;
+    this.send('hold', this.view.level);
   }
 
   private async exchange() {
@@ -156,7 +170,10 @@ export class CueLink {
       } else if (peer.shown !== undefined && peer.shown > this.view.shown) {
         const confirmed = this.sent.get(peer.shown);
         if (!confirmed) return;
-        if (peer.shown === this.view.revision) this.pendingSince = null;
+        this.pendingSince = peer.shown === this.view.revision ? null : stamp();
+        // Start the dwell only once the current in-zone position has reached the display.
+        if (peer.shown === this.view.revision && confirmed.cue === 'inhale' &&
+            inTarget(confirmed.level) && !this.targetSince) this.targetSince = stamp();
         for (const id of this.sent.keys()) if (id < peer.shown) this.sent.delete(id);
         this.emit({ shown: peer.shown, confirmed: confirmed.cue, confirmedLevel: confirmed.level });
       }
@@ -171,15 +188,26 @@ export class CueLink {
     }
   }
 
-  send(cue: Cue, level: Level | null = null) {
+  drag(level: number) {
+    if (this.view.cue !== 'inhale' || this.view.confirmed !== 'inhale' ||
+        !this.checkTime() || this.view.level === level) return;
+    this.update('inhale', level);
+  }
+
+  send(cue: Cue, level: number | null = null) {
     if (!this.checkTime() || this.role !== 'remote' || this.view.phase !== 'connected') return;
     if (cue !== 'normal' && this.view.shown !== this.view.revision) return;
     if (cue === this.view.cue && this.view.shown !== this.view.revision) return;
+    this.update(cue, level);
+    void this.exchange();
+  }
+
+  private update(cue: Cue, level: number | null) {
+    if (cue !== 'inhale' || !inTarget(level)) this.targetSince = null;
     const revision = this.view.revision + 1;
-    this.pendingSince = stamp();
+    this.pendingSince ??= stamp();
     this.sent.set(revision, { cue, level });
     this.emit({ revision, cue, level });
-    void this.exchange();
   }
 
   painted(revision: number) {

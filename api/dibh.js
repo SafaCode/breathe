@@ -7,7 +7,7 @@ const hash = (value) => createHash('sha256').update(value).digest('hex');
 const deployment = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL || 'local';
 const cache = getCache({ namespace: 'breathe-dibh-v1', keyHashFunction: key => hash(deployment + '/' + key) });
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const INVITE_SECONDS = 300;
+const INVITE_SECONDS = 900;
 const SESSION_SECONDS = 3600;
 const PACKET_SECONDS = 8;
 const cues = new Set(['normal', 'inhale', 'hold']);
@@ -93,7 +93,7 @@ function readPacket(input, role) {
   }
   requireValue(cues.has(input.cue) && validNumber(input.revision, 0), 400, 'Invalid breathing cue.');
   const level = input.level ?? null;
-  requireValue(level === null || (input.cue === 'inhale' && [0, 1, 2].includes(level)), 400, 'Invalid coaching feedback.');
+  requireValue(level === null || (['inhale', 'hold'].includes(input.cue) && validNumber(level, 0) && level <= 100), 400, 'Invalid coaching feedback.');
   return { ...packet, cue: input.cue, revision: input.revision, ...(level === null ? {} : { level }) };
 }
 
