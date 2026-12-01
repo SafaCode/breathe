@@ -139,13 +139,17 @@ h1 { font-weight: 680; letter-spacing: -.045em; line-height: 1.08; }
 .feedback-control .feedback-caption { min-height: 2.8em; }
 .patient-guide {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: clamp(.8rem, 5vw, 5rem);
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(.45rem, 2dvh, 1.15rem);
   width: min(100%, 1000px);
   margin: auto;
 }
 .patient-guide h1 { font-size: clamp(2rem, 8vmin, 6.6rem); }
-.patient-guide .patient-prompt { display: grid; place-items: center; min-width: 0; }
+.patient-guide .patient-prompt { display: grid; place-items: center; width: 100%; }
+.patient-guide h1 { max-width: none; }
+.patient-level { min-height: 1.4em; font-size: clamp(1rem, 4vmin, 2rem); color: var(--muted); }
+.patient-guide .feedback-track { height: clamp(105px, 44dvh, 430px); }
 .feedback-slider {
   position: absolute;
   inset: 0;
