@@ -150,7 +150,7 @@ function FeedbackTrack({ level, drag }: { level: number | null; drag?: (level: n
     <span className="feedback-ball" data-target={inTarget(level)}
       style={{ top: (100 - position) + '%' }} />
     {drag && <input className="feedback-slider" type="range" min="0" max="100" step="1"
-      value={position} aria-label="Inhale feedback" aria-orientation="vertical"
+      value={position} aria-label="Breath level feedback" aria-orientation="vertical"
       aria-valuetext={feedbackText('inhale', level)}
       onChange={event => drag(Number(event.currentTarget.value))} />}
   </div>;
@@ -164,7 +164,10 @@ function PatientDisplay({ cue, level = null, header, footer }: {
     {header}
     <div className={'patient-cue' + (showGuide ? ' patient-guide' : '')} role="status" aria-live="polite" aria-atomic="true">
       {showGuide ? <FeedbackTrack level={level} /> : <span className="cue-symbol"><Icon name={cue} /></span>}
-      <div className="patient-prompt"><h1>{feedbackText(cue, level)}</h1></div>
+      <div className="patient-prompt">
+        <h1>{feedbackText(cue, level)}</h1>
+        {showGuide && <p className="patient-level">{cue === 'hold' ? feedbackText('inhale', level) : ''}</p>}
+      </div>
     </div>
     <div className="patient-foot">{footer}</div>
   </main>;
@@ -249,9 +252,10 @@ function Session({ credentials, restart, back, onClosed }: {
       </div>}
       {connected && (view.cue === 'inhale' || (view.cue === 'hold' && view.level !== null)) &&
         <section className="feedback-control">
-          <div><h2>Inhale feedback</h2><p>Drag into the target and stay there for one second to cue a hold.</p>
-            <p className="feedback-caption">{feedbackText(view.cue, view.level)}</p></div>
-          <FeedbackTrack level={view.level} drag={view.cue === 'inhale' && view.confirmed === 'inhale'
+          <div><h2>Breath level feedback</h2>
+            <p>{view.cue === 'hold' ? 'Adjust the ball while the patient holds.' : 'Drag into the target and stay there for one second to cue a hold.'}</p>
+            <p className="feedback-caption">{feedbackText('inhale', view.level)}</p></div>
+          <FeedbackTrack level={view.level} drag={view.confirmed === 'inhale' || view.confirmed === 'hold'
             ? level => link.current?.drag(level) : undefined} />
         </section>}
       {!closed && <p className="remote-note">The acknowledgement confirms a screen update. Verify the breath hold on your clinical monitoring system.</p>}

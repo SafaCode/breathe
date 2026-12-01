@@ -189,9 +189,11 @@ export class CueLink {
   }
 
   drag(level: number) {
-    if (this.view.cue !== 'inhale' || this.view.confirmed !== 'inhale' ||
+    const { cue, confirmed } = this.view;
+    if (this.role !== 'remote' || this.view.phase !== 'connected' ||
+        cue === 'normal' || confirmed === null || confirmed === 'normal' ||
         !this.checkTime() || this.view.level === level) return;
-    this.update('inhale', level);
+    this.update(cue, level);
   }
 
   send(cue: Cue, level: number | null = null) {
